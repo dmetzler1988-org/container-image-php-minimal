@@ -31,11 +31,11 @@ RUN set -eu \
  && echo "${PHP_KEYRING_SHA256}  php-keyring.gpg" | sha256sum -c - \
  && curl -fsS --retry 3 --connect-timeout 10 --max-time 300 -o "$tarball" "$base_url/$tarball" \
  && curl -fsS --retry 3 --connect-timeout 10 --max-time 60 -o "$tarball.asc" "$base_url/$tarball.asc" \
- # The keyring is ASCII-armored, so it is imported into a throwaway GnuPG home instead of used directly.
- && GNUPGHOME=$(mktemp -d) && export GNUPGHOME \
- && gpg --batch --quiet --import php-keyring.gpg \
- && gpg --batch --verify "$tarball.asc" "$tarball" \
- && rm -rf "$GNUPGHOME" \
+ # gpgv only verifies and never starts gpg-agent. gpg --import did, and the agent left running in the background
+ # made this step fail ("rm: can't remove S.gpg-agent.extra") or hang. The keyring is ASCII-armored, so it is
+ # dearmored first (a plain filter, no agent either).
+ && gpg --batch --dearmor --output php-keyring.kbx php-keyring.gpg \
+ && gpgv --keyring ./php-keyring.kbx "$tarball.asc" "$tarball" \
  && mkdir -p /usr/src/php \
  && tar -xJf "$tarball" -C /usr/src/php --strip-components=1
 
