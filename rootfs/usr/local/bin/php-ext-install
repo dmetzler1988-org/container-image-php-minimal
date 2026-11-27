@@ -1,0 +1,134 @@
+#!/bin/sh
+# php-ext-install: build PHP extensions in the php-minimal dev image and collect them for a runtime image.
+#
+# Usage (as root):
+#   php-ext-install [--configure EXT=ARGS]... EXT...      bundled extensions from /usr/src/php/ext
+#   php-ext-install --pie PACKAGE...                      PECL extensions via PIE, e.g. phpredis/phpredis
+#
+# Each extension is installed into this image (so later extensions can build on it, e.g. pdo_sqlite on pdo,
+# and `php -m` shows it), and its .so and ini are also copied into /opt/php-ext. A runtime image takes them with:
+#   COPY --from=<dev stage> /opt/php-ext/ /
+#
+# Exit codes: 0 ok, 1 build failed, 2 invalid usage.
+set -eu
+
+readonly SOURCE_EXT_DIR=/usr/src/php/ext
+readonly STAGE_DIR=/opt/php-ext
+readonly CONF_D=/usr/local/etc/php/conf.d
+readonly EXIT_USAGE=2
+# Extensions that load as zend_extension instead of extension.
+readonly ZEND_EXTENSIONS="xdebug opcache"
+
+usage_error() {
+  echo "php-ext-install: $*" >&2
+  echo "usage: php-ext-install [--configure EXT=ARGS]... EXT... | php-ext-install --pie PACKAGE..." >&2
+  exit "$EXIT_USAGE"
+}
+
+fail() {
+  echo "php-ext-install: $*" >&2
+  exit 1
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+  usage_error "must run as root (put USER root before it, and USER 10001 after)"
+fi
+
+pie_mode=false
+configure_args_file=$(mktemp)
+trap 'rm -f "$configure_args_file"' EXIT
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --pie) pie_mode=true; shift ;;
+    --configure)
+      [ "$#" -ge 2 ] || usage_error "--configure needs EXT=ARGS"
+      case "$2" in *=*) ;; *) usage_error "--configure needs EXT=ARGS, got '$2'" ;; esac
+      printf '%s\n' "$2" >> "$configure_args_file"
+      shift 2
+      ;;
+    --*) usage_error "unknown option '$1'" ;;
+    *) break ;;
+  esac
+done
+[ "$#" -gt 0 ] || usage_error "no extension given"
+
+extension_dir=$(php-config --extension-dir)
+
+# Names of the .so files in the extension directory, one per line (empty when there are none).
+list_shared_objects() {
+  for path in "$extension_dir"/*.so; do
+    [ -e "$path" ] && printf '%s\n' "${path##*/}"
+  done
+  return 0
+}
+
+is_zend_extension() {
+  for zend in $ZEND_EXTENSIONS; do
+    [ "$1" = "$zend" ] && return 0
+  done
+  return 1
+}
+
+# Copies one installed extension and its ini into the stage folder; writes the ini if it does not exist yet.
+stage_extension() {
+  name=$1
+  so="$extension_dir/$name.so"
+  [ -f "$so" ] || fail "expected $so after installing $name"
+  ini="$CONF_D/ext-$name.ini"
+  if is_zend_extension "$name"; then
+    echo "zend_extension=$name" > "$ini"
+  else
+    echo "extension=$name" > "$ini"
+  fi
+  mkdir -p "$STAGE_DIR$extension_dir" "$STAGE_DIR$CONF_D"
+  cp "$so" "$STAGE_DIR$extension_dir/"
+  cp "$ini" "$STAGE_DIR$CONF_D/"
+  php -m | grep -qix "$name" || php -m | grep -qi "^Zend $name\$" || fail "$name was built but php does not load it"
+  echo "php-ext-install: $name installed and staged in $STAGE_DIR"
+}
+
+install_bundled() {
+  ext=$1
+  case "$ext" in
+    opcache) fail "opcache is already built in" ;;
+  esac
+  [ -d "$SOURCE_EXT_DIR/$ext" ] || fail "no bundled extension '$ext' in $SOURCE_EXT_DIR"
+  args=$(sed -n "s/^$ext=//p" "$configure_args_file" | tail -n 1)
+  build_dir=$(mktemp -d)
+  cp -R "$SOURCE_EXT_DIR/$ext/." "$build_dir"
+  (
+    cd "$build_dir"
+    [ -f config.m4 ] || [ ! -f config0.m4 ] || mv config0.m4 config.m4
+    phpize > /dev/null
+    # shellcheck disable=SC2086 # args are configure flags given by the caller, split on purpose
+    ./configure --with-php-config="$(command -v php-config)" $args > /dev/null
+    make -j"$(nproc)" > /dev/null
+    make install > /dev/null
+  ) || fail "building $ext failed"
+  rm -rf "$build_dir"
+  stage_extension "$ext"
+}
+
+install_pie() {
+  package=$1
+  before=$(list_shared_objects)
+  # The ini is written by stage_extension, so PIE must not edit php.ini itself.
+  pie install --no-interaction --skip-enable-extension --with-php-config="$(command -v php-config)" "$package" \
+    || fail "pie install $package failed"
+  added=""
+  for so in $(list_shared_objects); do
+    printf '%s\n' "$before" | grep -qx "$so" || added="$added ${so%.so}"
+  done
+  [ -n "$added" ] || fail "pie installed $package but no new extension appeared in $extension_dir"
+  for name in $added; do
+    stage_extension "$name"
+  done
+}
+
+for item in "$@"; do
+  if [ "$pie_mode" = true ]; then
+    install_pie "$item"
+  else
+    install_bundled "$item"
+  fi
+done
