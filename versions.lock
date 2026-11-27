@@ -1,0 +1,94 @@
+{
+  "version": "1.0.0",
+  "base": {
+    "image": "ghcr.io/dmetzler1988-org/alpine-minimal:3.24",
+    "digest": "sha256:5187c3a6cee4114bbb0f9297687f33523dc918c8fc43d95a23df85e09616c728",
+    "alpineVersion": "3.24.4"
+  },
+  "images": {
+    "8.6-cli": {
+      "upstreamVersion": "8.6.0",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.6-fpm": {
+      "upstreamVersion": "8.6.0",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.6-dev": {
+      "upstreamVersion": "8.6.0",
+      "packages": {
+        "linux/amd64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32",
+        "linux/arm64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32"
+      }
+    },
+    "8.5-cli": {
+      "upstreamVersion": "8.5.13",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.5-fpm": {
+      "upstreamVersion": "8.5.13",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.5-dev": {
+      "upstreamVersion": "8.5.13",
+      "packages": {
+        "linux/amd64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32",
+        "linux/arm64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32"
+      }
+    },
+    "8.4-cli": {
+      "upstreamVersion": "8.4.28",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.4-fpm": {
+      "upstreamVersion": "8.4.28",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.4-dev": {
+      "upstreamVersion": "8.4.28",
+      "packages": {
+        "linux/amd64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32",
+        "linux/arm64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32"
+      }
+    },
+    "8.3-cli": {
+      "upstreamVersion": "8.3.37",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.3-fpm": {
+      "upstreamVersion": "8.3.37",
+      "packages": {
+        "linux/amd64": "997e3a208d6810bf3a4baba0571bd3997f1b4975ec8a08705fb01fc264c1e830",
+        "linux/arm64": "1cb50a77bdd7fef60ba928fe8c497f869dbd02c18e1d42f7c315bc2b2c7b854d"
+      }
+    },
+    "8.3-dev": {
+      "upstreamVersion": "8.3.37",
+      "packages": {
+        "linux/amd64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32",
+        "linux/arm64": "971516a30f1cb2dfda11df2b8c2644d9b110d6983c75e4771ddccd85eea80f32"
+      }
+    }
+  }
+}
