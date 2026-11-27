@@ -1,14 +1,8 @@
 [
-  { "key": "8.6-cli", "line": "8.6", "target": "cli", "tagSuffix": "-cli", "majorTag": true, "latest": true },
-  { "key": "8.6-fpm", "line": "8.6", "target": "fpm", "tagSuffix": "-fpm", "majorTag": true, "latest": false },
-  { "key": "8.6-dev", "line": "8.6", "target": "dev", "tagSuffix": "-dev", "majorTag": true, "latest": false },
-  { "key": "8.5-cli", "line": "8.5", "target": "cli", "tagSuffix": "-cli", "majorTag": false, "latest": false },
-  { "key": "8.5-fpm", "line": "8.5", "target": "fpm", "tagSuffix": "-fpm", "majorTag": false, "latest": false },
-  { "key": "8.5-dev", "line": "8.5", "target": "dev", "tagSuffix": "-dev", "majorTag": false, "latest": false },
-  { "key": "8.4-cli", "line": "8.4", "target": "cli", "tagSuffix": "-cli", "majorTag": false, "latest": false },
-  { "key": "8.4-fpm", "line": "8.4", "target": "fpm", "tagSuffix": "-fpm", "majorTag": false, "latest": false },
-  { "key": "8.4-dev", "line": "8.4", "target": "dev", "tagSuffix": "-dev", "majorTag": false, "latest": false },
-  { "key": "8.3-cli", "line": "8.3", "target": "cli", "tagSuffix": "-cli", "majorTag": false, "latest": false },
-  { "key": "8.3-fpm", "line": "8.3", "target": "fpm", "tagSuffix": "-fpm", "majorTag": false, "latest": false },
-  { "key": "8.3-dev", "line": "8.3", "target": "dev", "tagSuffix": "-dev", "majorTag": false, "latest": false }
+  { "key": "8.6-cli", "line": "8.6", "target": "cli", "package": "php-cli-minimal", "majorTag": true, "latest": true },
+  { "key": "8.6-fpm", "line": "8.6", "target": "fpm", "package": "php-fpm-minimal", "majorTag": true, "latest": true },
+  { "key": "8.6-dev", "line": "8.6", "target": "dev", "package": "php-dev-minimal", "majorTag": true, "latest": true },
+  { "key": "8.5-cli", "line": "8.5", "target": "cli", "package": "php-cli-minimal", "majorTag": false, "latest": false },
+  { "key": "8.5-fpm", "line": "8.5", "target": "fpm", "package": "php-fpm-minimal", "majorTag": false, "latest": false },
+  { "key": "8.5-dev", "line": "8.5", "target": "dev", "package": "php-dev-minimal", "majorTag": false, "latest": false }
 ]

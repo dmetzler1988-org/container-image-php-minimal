@@ -27,8 +27,8 @@ jobs:
             echo "refs=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # One moving tag per image: the version line plus its suffix, e.g. 8.6-cli and 8.6-fpm.
-          refs=$(jq -c '[.[] | "ghcr.io/dmetzler1988-org/php-minimal:\(.line)\(.tagSuffix)"]' images.json)
+          # One moving tag per image: its package and version line, e.g. php-fpm-minimal:8.6.
+          refs=$(jq -c '[.[] | "ghcr.io/dmetzler1988-org/\(.package):\(.line)"]' images.json)
           printf 'refs=%s\n' "$refs" >> "$GITHUB_OUTPUT"
 
   rescan:
@@ -42,6 +42,6 @@ jobs:
       fail-fast: false
       matrix:
         ref: ${{ fromJSON(needs.targets.outputs.refs) }}
-    uses: dmetzler1988-org/container-workflows/.github/workflows/rescan.yaml@5ee653eb7739ed8a7759742595182c8fb9f103fa # v2.1.1
+    uses: dmetzler1988-org/container-workflows/.github/workflows/rescan.yaml@1d6b155129a4c931ad5b68bad1baaf2a8d6e5c0a # v2.2.0
     with:
       image-ref: ${{ matrix.ref }}

@@ -24,7 +24,7 @@ on:
 permissions: {}
 
 env:
-  IMAGE: ghcr.io/dmetzler1988-org/php-minimal
+  REGISTRY: ghcr.io/dmetzler1988-org
   HOURLY_CRON: "13 * * * *"
   VERSION_COMMAND: php -r 'echo PHP_VERSION;'
 
@@ -36,7 +36,6 @@ jobs:
       contents: read
     outputs:
       build: ${{ steps.gate.outputs.build }}
-      image: ${{ env.IMAGE }}
       base-name: ${{ steps.base.outputs.name }}
       tag: ${{ steps.base.outputs.tag }}
       digest: ${{ steps.base.outputs.digest }}
@@ -71,7 +70,7 @@ jobs:
 
       - name: Resolve newest PHP patch per line
         id: upstream
-        uses: dmetzler1988-org/container-workflows/.github/actions/upstream-latest@5ee653eb7739ed8a7759742595182c8fb9f103fa # v2.1.1
+        uses: dmetzler1988-org/container-workflows/.github/actions/upstream-latest@1d6b155129a4c931ad5b68bad1baaf2a8d6e5c0a # v2.2.0
         with:
           kind: php
           lines: ${{ steps.lines.outputs.lines }}
@@ -86,10 +85,10 @@ jobs:
           ALPINE: ${{ steps.base.outputs.alpine }}
         run: |
           images=$(jq -c --argjson versions "$VERSIONS" --arg base "$BASE_NAME:$BASE_TAG" --arg digest "$BASE_DIGEST" \
-            --arg cmd "$VERSION_COMMAND" '[.[] | {
+            --arg cmd "$VERSION_COMMAND" --arg registry "$REGISTRY" '[.[] | {
               key, target,
               "build-args": "PHP_VERSION=\($versions[.line])\nALPINE_MINIMAL_IMAGE=\($base)\nALPINE_MINIMAL_DIGEST=\($digest)",
-              "tag-suffix": .tagSuffix, "major-tag": .majorTag, latest,
+              image: "\($registry)/\(.package)", "major-tag": .majorTag, latest,
               "version-command": $cmd
             }]' images.json)
           base=$(jq -n -c --arg image "$BASE_NAME:$BASE_TAG" --arg digest "$BASE_DIGEST" --arg alpine "$ALPINE" \
@@ -115,15 +114,15 @@ jobs:
           fi
           version=$(jq -r '.version' versions.lock)
           reason=""
-          for row in $(jq -c '.[] | {key, line, tagSuffix}' images.json); do
+          for row in $(jq -c '.[] | {key, line, package}' images.json); do
             key=$(printf '%s' "$row" | jq -r '.key')
             line=$(printf '%s' "$row" | jq -r '.line')
-            suffix=$(printf '%s' "$row" | jq -r '.tagSuffix')
+            package=$(printf '%s' "$row" | jq -r '.package')
             recorded=$(jq -r --arg k "$key" '.images[$k].upstreamVersion // ""' versions.lock)
             newest=$(printf '%s' "$VERSIONS" | jq -r --arg l "$line" '.[$l]')
             if [ "$recorded" != "$newest" ]; then
               reason="$reason $key: $recorded -> $newest;"
-            elif ! docker buildx imagetools inspect "$IMAGE:$recorded$suffix-$version" > /dev/null 2>&1; then
+            elif ! docker buildx imagetools inspect "$REGISTRY/$package:$recorded-$version" > /dev/null 2>&1; then
               reason="$reason $key: release $version not published;"
             fi
           done
@@ -146,7 +145,7 @@ jobs:
       fail-fast: true
       matrix:
         image: ${{ fromJSON(needs.resolve.outputs.images) }}
-    uses: dmetzler1988-org/container-workflows/.github/workflows/build-image.yaml@5ee653eb7739ed8a7759742595182c8fb9f103fa # v2.1.1
+    uses: dmetzler1988-org/container-workflows/.github/workflows/build-image.yaml@1d6b155129a4c931ad5b68bad1baaf2a8d6e5c0a # v2.2.0
     with:
       image-key: ${{ matrix.image.key }}
       target: ${{ matrix.image.target }}
@@ -166,9 +165,8 @@ jobs:
       contents: write
       packages: write
       id-token: write
-    uses: dmetzler1988-org/container-workflows/.github/workflows/release.yaml@5ee653eb7739ed8a7759742595182c8fb9f103fa # v2.1.1
+    uses: dmetzler1988-org/container-workflows/.github/workflows/release.yaml@1d6b155129a4c931ad5b68bad1baaf2a8d6e5c0a # v2.2.0
     with:
-      image: ${{ needs.resolve.outputs.image }}
       images: ${{ needs.resolve.outputs.images }}
       base: ${{ needs.resolve.outputs.base }}
       build-contexts: ${{ needs.resolve.outputs.base-name }}:${{ needs.resolve.outputs.tag }}=docker-image://${{ needs.resolve.outputs.base-name }}:${{ needs.resolve.outputs.tag }}@${{ needs.resolve.outputs.digest }}
@@ -183,4 +181,4 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: dmetzler1988-org/container-workflows/.github/workflows/dependabot-automerge.yaml@5ee653eb7739ed8a7759742595182c8fb9f103fa # v2.1.1
+    uses: dmetzler1988-org/container-workflows/.github/workflows/dependabot-automerge.yaml@1d6b155129a4c931ad5b68bad1baaf2a8d6e5c0a # v2.2.0

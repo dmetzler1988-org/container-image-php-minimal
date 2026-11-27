@@ -4,7 +4,7 @@ Bare PHP images, built from php.net source on
 [alpine-minimal](https://github.com/dmetzler1988-org/container-image-alpine-minimal). New PHP patch releases are
 checked hourly and built the same hour, without waiting for Alpine's packages.
 
-- PHP 8.6, 8.5, 8.4 and 8.3, each as **cli**, **fpm** and **dev** image
+- PHP 8.6 and 8.5, each as **cli**, **fpm** and **dev** image
 - Bare: built with `--disable-all`, so only PHP's always-on core and OPcache are in. Apps add exactly the
   extensions they need through the dev image
 - The php.net tarball is verified with GPG against php.net's release manager keyring before it is built
@@ -18,33 +18,37 @@ checked hourly and built the same hour, without waiting for Alpine's packages.
 | fpm | `php-fpm` on port 9000 plus `php` | web apps behind nginx or another FastCGI proxy |
 | dev | everything plus PHP source, `phpize`, compiler, `php-ext-install`, PIE | build stage for extensions |
 
-## Tags
+## Packages and tags
 
-For release 1.4.2 with PHP 8.6.0:
+Each variant is its own package. Inside a package, the tag picks the PHP version. For release 2.0.0 with PHP 8.6.0
+and 8.5.13:
 
-| Tags | Image |
+| Package | Tags |
 |---|---|
-| `8.6.0-cli`, `8.6-cli`, `8-cli`, `latest` | 8.6 cli |
-| `8.6.0-fpm`, `8.6-fpm`, `8-fpm` | 8.6 fpm |
-| `8.6.0-dev`, `8.6-dev`, `8-dev` | 8.6 dev |
-| `8.5.13-cli`, `8.5-cli`, … | the same for 8.5, 8.4 and 8.3, without the `8-*` tags |
-| `8.6.0-fpm-1.4.2`, … | one specific release per image; never moves. Use it to roll back |
+| `ghcr.io/dmetzler1988-org/php-cli-minimal` | `8.6.0`, `8.6`, `8`, `latest`, `8.6.0-2.0.0`; `8.5.13`, `8.5`, `8.5.13-2.0.0` |
+| `ghcr.io/dmetzler1988-org/php-fpm-minimal` | the same tags |
+| `ghcr.io/dmetzler1988-org/php-dev-minimal` | the same tags |
 
-The moving tags work like `latest`: a new build re-points them. Pin them by digest and let your update bot
-(Dependabot or Renovate) bump the digest.
+`<version>-<release>` (e.g. `8.6.0-2.0.0`) is one specific release; it never moves. Use it to roll back.
+The other tags work like `latest`: a new build re-points them. Pin them by digest and let your update bot
+(Dependabot or Renovate) bump the digest. Moving to a newer PHP line is a tag change in the same package, which
+the update bot proposes.
+
+Up to release 1.0.0 everything was published as `ghcr.io/dmetzler1988-org/php-minimal` with the variant in the
+tag (`8.6-fpm`), including PHP 8.4 and 8.3. That package gets no more updates.
 
 ## Adding extensions
 
 Build them in the dev image, copy only the result into the runtime image:
 
 ```Dockerfile
-FROM ghcr.io/dmetzler1988-org/php-minimal:8.6-dev@sha256:<digest> AS ext
+FROM ghcr.io/dmetzler1988-org/php-dev-minimal:8.6@sha256:<digest> AS ext
 USER root
 RUN apk add --no-cache libpq-dev icu-dev \
  && php-ext-install pdo pdo_pgsql intl \
  && php-ext-install --pie phpredis/phpredis
 
-FROM ghcr.io/dmetzler1988-org/php-minimal:8.6-fpm@sha256:<digest>
+FROM ghcr.io/dmetzler1988-org/php-fpm-minimal:8.6@sha256:<digest>
 USER root
 COPY --from=ext /opt/php-ext/ /
 RUN apk add --no-cache libpq icu-libs && /usr/local/sbin/finalize
@@ -93,8 +97,8 @@ adds a new release manager key, the build stops at the keyring check; update `PH
 ## Local build and tests
 
 ```shell
-docker build --target fpm --build-arg PHP_VERSION=8.6.0 -t php-minimal:fpm .
-IMAGE=php-minimal:fpm IMAGE_KEY=8.6-fpm tests/run.sh
+docker build --target fpm --build-arg PHP_VERSION=8.6.0 -t php-fpm-minimal:test .
+IMAGE=php-fpm-minimal:test IMAGE_KEY=8.6-fpm tests/run.sh
 ```
 
 ## License

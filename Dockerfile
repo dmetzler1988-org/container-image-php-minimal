@@ -49,12 +49,7 @@ RUN apk add --no-cache build-base linux-headers pax-utils
 COPY --from=source /usr/src/php /usr/src/php-build
 WORKDIR /usr/src/php-build
 RUN set -eu \
- # 8.3 and 8.4 offer an OPcache switch, which --disable-all turns off; from 8.5 OPcache is always built in and
- # the option no longer exists (passing it would fail with --enable-option-checking=fatal).
- && opcache="" \
- # Match the exact option: --disable-opcache-jit exists on every line and must not count.
- && if ./configure --help | grep -Eq -- '--(enable|disable)-opcache[[:space:]]'; then opcache="--enable-opcache"; fi \
- # shellcheck disable=SC2086 # opcache holds zero or one flag
+ # OPcache needs no flag: from PHP 8.5 it is always built in, even with --disable-all.
  && ./configure \
       --build="$(gcc -dumpmachine)" \
       --prefix=/usr/local \
@@ -66,16 +61,11 @@ RUN set -eu \
       --disable-cgi \
       --disable-phpdbg \
       --enable-option-checking=fatal \
-      $opcache \
  && make -j"$(nproc)" \
  && make install \
  && test "$(/usr/local/bin/php -r 'echo PHP_VERSION;')" = "$PHP_VERSION" \
  && mkdir -p /usr/local/etc/php/conf.d \
  && cp php.ini-production /usr/local/etc/php/php.ini \
- && extension_dir=$(/usr/local/bin/php-config --extension-dir) \
- && if [ -f "$extension_dir/opcache.so" ]; then \
-      echo 'zend_extension=opcache' > /usr/local/etc/php/conf.d/opcache.ini; \
-    fi \
  && rm -rf /usr/local/php/man /usr/local/etc/php-fpm.conf.default /usr/local/etc/php-fpm.d \
  # Strip ELF files only (scanelf lists them), so scripts never reach strip.
  && scanelf --recursive --nobanner --format '%F' /usr/local | xargs -r strip --strip-unneeded \
@@ -108,7 +98,7 @@ RUN set -eu \
 # ---------------------------------------------------------------------------------------------------------
 FROM runtime-base AS cli
 
-LABEL org.opencontainers.image.title="php-minimal-cli" \
+LABEL org.opencontainers.image.title="php-cli-minimal" \
       org.opencontainers.image.description="Bare PHP CLI built from source on alpine-minimal, runs as non-root user 10001."
 
 RUN rm /usr/local/sbin/php-fpm
@@ -118,7 +108,7 @@ CMD ["php", "-a"]
 # ---------------------------------------------------------------------------------------------------------
 FROM runtime-base AS fpm
 
-LABEL org.opencontainers.image.title="php-minimal-fpm" \
+LABEL org.opencontainers.image.title="php-fpm-minimal" \
       org.opencontainers.image.description="Bare PHP-FPM built from source on alpine-minimal, listens on 9000, runs as non-root user 10001."
 
 COPY rootfs/usr/local/etc/php-fpm.conf /usr/local/etc/php-fpm.conf
@@ -140,7 +130,7 @@ ARG PIE_VERSION=1.6.1
 ARG PIE_SHA256_AMD64=921788d172c04ab08210f12ddd93c4658499f8dd1e562a0f5d7e77db5553ee5c
 ARG PIE_SHA256_ARM64=b5774a69df1faa402de3d9b3313e2279c0c4171667d9301de3e7166784072418
 
-LABEL org.opencontainers.image.title="php-minimal-dev" \
+LABEL org.opencontainers.image.title="php-dev-minimal" \
       org.opencontainers.image.description="PHP built from source on alpine-minimal, with source, phpize, compiler, php-ext-install and PIE for building app extensions." \
       org.opencontainers.image.source="https://github.com/dmetzler1988-org/container-image-php-minimal" \
       org.opencontainers.image.version="${PHP_VERSION}" \

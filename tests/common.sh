@@ -7,7 +7,7 @@ set -eu
 
 readonly EXPECTED_UID=10001
 readonly VERSION_LABEL=org.opencontainers.image.version
-# PHP's always-on core plus OPcache, which every line must have; 8.5 and later add more always-on modules.
+# PHP's always-on core plus OPcache, which is built in from 8.5 on.
 readonly REQUIRED_MODULES="Core date hash json pcre random Reflection SPL standard"
 
 fail() {
