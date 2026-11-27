@@ -95,7 +95,9 @@ install_bundled() {
   [ -d "$SOURCE_EXT_DIR/$ext" ] || fail "no bundled extension '$ext' in $SOURCE_EXT_DIR"
   args=$(sed -n "s/^$ext=//p" "$configure_args_file" | tail -n 1)
   build_dir=$(mktemp -d)
-  cp -R "$SOURCE_EXT_DIR/$ext/." "$build_dir"
+  # -p keeps timestamps: generated sources (e.g. pdo_sql_parser.c from .re) must stay newer than their inputs,
+  # otherwise make tries to regenerate them with tools this image does not have and the build fails.
+  cp -Rp "$SOURCE_EXT_DIR/$ext/." "$build_dir"
   (
     cd "$build_dir"
     [ -f config.m4 ] || [ ! -f config0.m4 ] || mv config0.m4 config.m4
